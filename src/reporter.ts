@@ -7,10 +7,13 @@ function pad(str: string, width: number): string {
 export function formatTable(report: PromptReport): string {
   const lines: string[] = [];
   lines.push("");
-  lines.push("  promptlint — LLM Prompt & Template Static Analyzer");
+  lines.push("  promptlint v0.2.0 — LLM Prompt & Template Static Analyzer");
   lines.push("");
   lines.push(
-    `  Prompts: ${report.scannedFiles} · Est. tokens: ${report.totalEstimatedTokens} · Findings: ${report.totalFindings} (Critical: ${report.bySeverity.critical}, High: ${report.bySeverity.high}, Medium: ${report.bySeverity.medium}, Low: ${report.bySeverity.low})`
+    `  Prompts: ${report.scannedFiles} · Est. tokens: ${report.totalEstimatedTokens} · Vars: [${report.detectedVariables.join(", ")}] · Findings: ${report.totalFindings}`
+  );
+  lines.push(
+    `  Critical: ${report.bySeverity.critical} · High: ${report.bySeverity.high} · Medium: ${report.bySeverity.medium} · Low: ${report.bySeverity.low}`
   );
 
   if (report.findings.length === 0) {
@@ -44,7 +47,7 @@ export function formatMarkdown(report: PromptReport): string {
   const lines: string[] = [
     "## promptlint — LLM Prompt Static Analysis",
     "",
-    `- **Prompts scanned**: ${report.scannedFiles} | **Est. tokens**: ${report.totalEstimatedTokens} | **Findings**: ${report.totalFindings}`,
+    `- **Prompts scanned**: ${report.scannedFiles} | **Est. tokens**: ${report.totalEstimatedTokens} | **Variables**: ${report.detectedVariables.map((v) => `\`${v}\``).join(", ") || "none"}`,
     `- **Critical**: ${report.bySeverity.critical} | **High**: ${report.bySeverity.high} | **Medium**: ${report.bySeverity.medium} | **Low**: ${report.bySeverity.low}`,
     "",
   ];
@@ -60,6 +63,38 @@ export function formatMarkdown(report: PromptReport): string {
     );
   }
   return lines.join("\n");
+}
+
+export function formatSarif(report: PromptReport): string {
+  const sarif = {
+    $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+    version: "2.1.0",
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: "promptlint",
+            version: "0.2.0",
+            informationUri: "https://github.com/farryq/promptlint",
+          },
+        },
+        results: report.findings.map((f) => ({
+          ruleId: f.rule,
+          level: f.severity === "critical" ? "error" : f.severity === "high" ? "warning" : "note",
+          message: { text: `${f.message} Fix: ${f.fix}` },
+          locations: [
+            {
+              physicalLocation: {
+                artifactLocation: { uri: f.file },
+                region: { startLine: f.line },
+              },
+            },
+          ],
+        })),
+      },
+    ],
+  };
+  return JSON.stringify(sarif, null, 2);
 }
 
 function esc(s: string): string {

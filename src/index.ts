@@ -1,5 +1,6 @@
 export {
   lintPromptText,
+  extractVariables,
   auditPath,
   buildReport,
   buildDemoReport,
@@ -10,4 +11,4 @@ export {
   type LintOptions,
 } from "./linter.js";
 
-export { formatTable, formatMarkdown, formatHtml } from "./reporter.js";
+export { formatTable, formatMarkdown, formatHtml, formatSarif } from "./reporter.js";

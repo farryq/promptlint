@@ -2,7 +2,11 @@
 
 **Zero-dependency local LLM prompt & template static analyzer.**
 
-Catch unclosed `{{variable}` placeholders, unisolated `{{user_input}}` prompt-injection surfaces, contradictory instructions ("be concise" vs "exhaustive detail", "JSON only" vs "step-by-step prose"), hardcoded API keys, missing JSON schemas, duplicate lines, and token budget overflows in < 1 second.
+## What's New in v0.2.0
+
+- **SARIF 2.1.0 Output (`--format sarif`)**: Native GitHub Code Scanning integration.
+- **Variable Inventory & Contract Gate (`--vars`, `--required-vars`)**: Audit all `{{var}}` placeholders and fail CI if a required runtime variable is accidentally deleted.
+- **New Rules**: `PRM008-WEAK-JAILBREAK-GUARD`, `PRM009-EMPTY-VAR`, `PRM010-MISSING-REQUIRED-VAR`, plus `.json` / `.yaml` prompt template scanning.
 
 ## Quick Start
 
@@ -10,25 +14,14 @@ Catch unclosed `{{variable}` placeholders, unisolated `{{user_input}}` prompt-in
 # Instant zero-config demo
 npx @farryq/promptlint --demo
 
-# Audit a prompts directory
-npx @farryq/promptlint ./prompts --max-tokens 3000
+# Audit a prompts directory with variable contract & token cap
+npx @farryq/promptlint ./prompts --max-tokens 3000 --required-vars user_input,locale
 
-# CI gate on Critical / High issues
-npx @farryq/promptlint ./prompts --fail-on-high --format markdown
+# Print detected variable inventory
+npx @farryq/promptlint ./prompts --vars
 
-# Generate standalone HTML report
-npx @farryq/promptlint ./prompts --format html --out promptlint-report.html
-```
-
-## GitHub Actions
-
-```yaml
-- uses: farryq/promptlint@v0.1.0
-  with:
-    path: ./prompts
-    max-tokens: "4000"
-    fail-on-high: "true"
-    format: markdown
+# Generate SARIF 2.1.0 report
+npx @farryq/promptlint ./prompts --format sarif --out promptlint.sarif
 ```
 
 ## License

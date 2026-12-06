@@ -1,6 +1,6 @@
 {
   "name": "@farryq/promptlint",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency local LLM prompt & template static analyzer — catch unclosed vars, prompt-injection boundaries, conflicting rules, secrets & token bloat.",
   "type": "module",
   "license": "MIT",
