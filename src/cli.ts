@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import path from "node:path";
 import { auditPath, buildDemoReport } from "./linter.js";
+import { filterReportWithBaseline, loadBaseline, loadConfig, saveBaseline } from "./baseline.js";
 import { formatHtml, formatMarkdown, formatSarif, formatTable } from "./reporter.js";
 
 function printHelp(): void {
   console.log(`
-promptlint v0.2.0 — Zero-dependency LLM prompt & template static analyzer
+promptlint v0.3.0 — Zero-dependency LLM prompt & template static analyzer
 
 Usage:
   promptlint [path] [options]
@@ -14,6 +16,9 @@ Options:
   --max-tokens <n>        Maximum estimated tokens per prompt (default: 4000)
   --required-vars <list>  Comma-separated variable names that must exist in templates
   --vars                  Print only the detected template variable inventory (JSON)
+  --config <file>         Path to .promptlintrc.json config file
+  --save-baseline <file>  Save current findings as a baseline JSON file
+  --baseline <file>       Only report new findings not present in baseline JSON
   --format <fmt>          Output format: table | json | markdown | html | sarif (default: table)
   --out <file>            Write report to file
   --fail-on-high          Exit with code 1 if any critical or high finding is detected
@@ -31,9 +36,12 @@ function main(): void {
   }
 
   let target = ".";
-  let maxTokens = 4000;
+  let maxTokens: number | undefined;
   let format: "table" | "json" | "markdown" | "html" | "sarif" = "table";
   let outFile: string | undefined;
+  let configPath: string | undefined;
+  let saveBaselinePath: string | undefined;
+  let baselinePath: string | undefined;
   let failOnHigh = false;
   let failOnAny = false;
   let showVarsOnly = false;
@@ -46,6 +54,9 @@ function main(): void {
     else if (a === "--fail-on-any") failOnAny = true;
     else if (a === "--vars") showVarsOnly = true;
     else if (a === "--demo") demo = true;
+    else if (a === "--config" && args[i + 1]) configPath = args[++i];
+    else if (a === "--save-baseline" && args[i + 1]) saveBaselinePath = args[++i];
+    else if (a === "--baseline" && args[i + 1]) baselinePath = args[++i];
     else if (a === "--max-tokens" && args[i + 1]) {
       const n = Number(args[++i]);
       if (!Number.isNaN(n) && n > 0) maxTokens = n;
@@ -58,18 +69,37 @@ function main(): void {
       if (f === "table" || f === "json" || f === "markdown" || f === "html" || f === "sarif") {
         format = f;
       }
-    } else if (a === "--out" && args[i + 1]) {
-      outFile = args[++i];
-    } else if (!a.startsWith("-")) {
-      target = a;
-    }
+    } else if (a === "--out" && args[i + 1]) outFile = args[++i];
+    else if (!a.startsWith("-")) target = a;
   }
 
-  const report = demo ? buildDemoReport() : auditPath(target, { maxTokens, requiredVars });
+  let report = demo
+    ? buildDemoReport()
+    : (() => {
+        const baseDir = fs.statSync(path.resolve(target)).isDirectory()
+          ? path.resolve(target)
+          : path.dirname(path.resolve(target));
+        const cfg = loadConfig(baseDir, configPath);
+        if (cfg.failOnHigh) failOnHigh = true;
+        if (!baselinePath && cfg.baseline) baselinePath = cfg.baseline;
+        return auditPath(target, {
+          maxTokens: maxTokens ?? cfg.maxTokens ?? 4000,
+          requiredVars: [...(cfg.requiredVars ?? []), ...requiredVars],
+        });
+      })();
 
   if (showVarsOnly) {
     console.log(JSON.stringify(report.detectedVariables, null, 2));
     process.exit(0);
+  }
+
+  if (!demo && saveBaselinePath) {
+    const saved = saveBaseline(saveBaselinePath, report.findings);
+    console.log(`Saved baseline with ${saved.count} finding(s) to ${saveBaselinePath}`);
+  }
+
+  if (!demo && baselinePath && fs.existsSync(baselinePath)) {
+    report = filterReportWithBaseline(report, loadBaseline(baselinePath)).report;
   }
 
   const rendered =
