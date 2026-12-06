@@ -1,0 +1,35 @@
+name: "promptlint — LLM Prompt Static Analyzer"
+description: "Lint LLM prompt templates for unclosed vars, injection boundaries, conflicting instructions, secrets, and token budgets."
+branding:
+  icon: "check-circle"
+  color: "green"
+
+inputs:
+  path:
+    description: "Prompt file or directory to audit"
+    required: false
+    default: "./prompts"
+  max-tokens:
+    description: "Maximum allowed estimated tokens per prompt"
+    required: false
+    default: "4000"
+  fail-on-high:
+    description: "Fail the workflow if any critical or high finding is detected"
+    required: false
+    default: "true"
+  format:
+    description: "Output format (table, markdown, json)"
+    required: false
+    default: "markdown"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run promptlint
+      shell: bash
+      run: |
+        FLAGS="--format ${{ inputs.format }} --max-tokens ${{ inputs.max-tokens }}"
+        if [ "${{ inputs.fail-on-high }}" = "true" ]; then
+          FLAGS="$FLAGS --fail-on-high"
+        fi
+        npx --yes @farryq/promptlint@0.1.0 "${{ inputs.path }}" $FLAGS
