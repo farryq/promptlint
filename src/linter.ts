@@ -85,6 +85,21 @@ export function lintPromptText(
     });
   }
 
+  if (
+    content.length > 1500 &&
+    !/^#{1,6}\s/m.test(content) &&
+    !/<[a-zA-Z][a-zA-Z0-9_-]*>/.test(content)
+  ) {
+    findings.push({
+      file: fileLabel,
+      line: 1,
+      rule: "PRM012-LONG-UNSTRUCTURED",
+      severity: "low",
+      message: `Long prompt (${content.length} chars) has no Markdown headings or XML tags separating sections.`,
+      fix: "Structure long prompts with ## headings or <role>/<rules>/<context> XML tags to improve instruction adherence.",
+    });
+  }
+
   for (const reqVar of options.requiredVars ?? []) {
     if (!variables.includes(reqVar)) {
       findings.push({
@@ -200,6 +215,20 @@ export function lintPromptText(
         severity: "critical",
         message: "Hardcoded API key or secret detected inside prompt text.",
         fix: "Remove the secret immediately and inject credentials only at the tool/runtime layer.",
+      });
+    }
+
+    const emailMatch = raw.match(/\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/);
+    const hasRealEmail = emailMatch !== null && !/^(?:example\.(?:com|org|net)|localhost)$/i.test(emailMatch[1]);
+    const hasSsn = /\b\d{3}-\d{2}-\d{4}\b/.test(raw);
+    if (hasRealEmail || hasSsn) {
+      findings.push({
+        file: fileLabel,
+        line: lineNo,
+        rule: "PRM011-PII-IN-PROMPT",
+        severity: "high",
+        message: "Hardcoded PII (email address or SSN) detected directly inside prompt template.",
+        fix: "Replace personal data with a template variable (e.g. {{user_email}}) or redact it before committing.",
       });
     }
 
