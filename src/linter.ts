@@ -232,6 +232,17 @@ export function lintPromptText(
       });
     }
 
+    if (/\b(?:run|execute|call)\b[^.\n]{0,30}\b(?:eval\(|exec\(|rm\s+-rf)\b/i.test(raw)) {
+      findings.push({
+        file: fileLabel,
+        line: lineNo,
+        rule: "PRM013-UNSAFE-EXEC-INSTRUCTION",
+        severity: "high",
+        message: "Prompt instructs the agent to execute dangerous eval()/exec()/rm -rf commands.",
+        fix: "Constrain agent tools to safe, parameterized operations instead of arbitrary eval/rm -rf.",
+      });
+    }
+
     const norm = trimmed.toLowerCase().replace(/\s+/g, " ");
     if (norm.length >= 28) {
       if (seenLines.has(norm)) {
