@@ -323,6 +323,31 @@ export function auditPath(targetPath: string, options: LintOptions = {}): Prompt
   return buildReport(findings, files.length, totalTokens, allVars);
 }
 
+export interface PromptContractSchema {
+  $schema: string;
+  type: "object";
+  estimatedTokens: number;
+  hasXmlDelimiters: boolean;
+  required: string[];
+  properties: Record<string, { type: "string" }>;
+}
+
+export function generatePromptContractJson(promptText: string): PromptContractSchema {
+  const vars = extractVariables(promptText);
+  const properties: Record<string, { type: "string" }> = {};
+  for (const v of vars) {
+    properties[v] = { type: "string" };
+  }
+  return {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    estimatedTokens: estimateTokens(promptText),
+    hasXmlDelimiters: /<[a-zA-Z_][a-zA-Z0-9_-]*>[\s\S]*?<\/[a-zA-Z_][a-zA-Z0-9_-]*>/.test(promptText),
+    required: vars,
+    properties,
+  };
+}
+
 export function buildDemoReport(): PromptReport {
   const demoPrompt = [
     "You are a helpful support assistant. Always be concise in your replies.",

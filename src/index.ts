@@ -1,10 +1,12 @@
 export {
   lintPromptText,
   extractVariables,
+  generatePromptContractJson,
   auditPath,
   buildReport,
   buildDemoReport,
   estimateTokens,
+  type PromptContractSchema,
   type Severity,
   type PromptFinding,
   type PromptReport,
