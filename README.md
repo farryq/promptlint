@@ -1,5 +1,9 @@
 # promptlint
 
+[![npm version](https://img.shields.io/npm/v/@farryq/promptlint.svg)](https://www.npmjs.com/package/@farryq/promptlint)
+[![CI](https://github.com/farryq/promptlint/actions/workflows/ci.yml/badge.svg)](https://github.com/farryq/promptlint/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Zero-dependency local LLM prompt & template static analyzer.**
 
 ## What's New in v0.2.0
