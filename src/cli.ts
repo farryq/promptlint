@@ -33,7 +33,7 @@ Options:
 function main(): void {
   const args = process.argv.slice(2);
   if (args.includes("-v") || args.includes("--version")) {
-    console.log("0.7.0");
+    console.log("0.7.1");
     process.exit(0);
   }
   if (args.includes("-h") || args.includes("--help")) {

@@ -1,13 +1,13 @@
 {
   "name": "@farryq/promptlint",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Zero-dependency local LLM prompt & template static analyzer — catch unclosed vars, prompt-injection boundaries, conflicting rules, secrets & token bloat.",
   "type": "module",
   "license": "MIT",
   "author": "farryq",
   "repository": {
     "type": "git",
-    "url": "https://github.com/farryq/promptlint.git"
+    "url": "git+https://github.com/farryq/promptlint.git"
   },
   "homepage": "https://github.com/farryq/promptlint#readme",
   "bugs": {
@@ -23,7 +23,7 @@
     "cli"
   ],
   "bin": {
-    "promptlint": "./dist/cli.js"
+    "promptlint": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -38,7 +38,8 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run build && npm run test"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
